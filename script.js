@@ -46,15 +46,17 @@ Respond ONLY with a JSON object following this exact schema. Do not include any 
         const userPrompt = promptInput.value.trim();
         if (!userPrompt) {
             resultsSection.classList.remove('hidden');
-            loader.classList.add('hidden');
-            analysisOutput.classList.remove('hidden');
             analysisOutput.innerHTML = `<p>Please enter a prompt to analyze.</p>`;
             return;
         }
 
         resultsSection.classList.remove('hidden');
-        loader.classList.remove('hidden');
-        analysisOutput.classList.add('hidden');
+        analysisOutput.innerHTML = `
+            <div class="loader-content">
+                <div class="spinner"></div>
+                <p>Analyzing your prompt...</p>
+            </div>
+        `;
 
         try {
             const completion = await websim.chat.completions.create({
@@ -68,12 +70,10 @@ Respond ONLY with a JSON object following this exact schema. Do not include any 
             const result = JSON.parse(completion.content);
             displayResults(result);
 
-        } catch (error) {
+        } catch (error)
+        {
             console.error('Error analyzing prompt:', error);
             analysisOutput.innerHTML = `<p style="color: #e43f5a;">An error occurred while analyzing the prompt. This can happen with very complex or unusual prompts. Please try again with a different prompt.</p>`;
-        } finally {
-            loader.classList.add('hidden');
-            analysisOutput.classList.remove('hidden');
         }
     });
 
@@ -114,4 +114,3 @@ Respond ONLY with a JSON object following this exact schema. Do not include any 
     // Set a default prompt for demonstration
     promptInput.value = "Write me a blog post about the benefits of remote work. It should be about 500 words and have a friendly, encouraging tone. Include a section on productivity and another on work-life balance.";
 });
-
