@@ -106,8 +106,19 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
                 json: true,
             });
 
-            const result = JSON.parse(completion.content);
-            displayResults(result);
+            const rawContent = completion.content;
+            // The AI might wrap the JSON in a markdown block or add other text.
+            // We'll extract the JSON object from the response string.
+            const match = rawContent.match(/{[\s\S]*}/);
+
+            if (match) {
+                const jsonString = match[0];
+                const result = JSON.parse(jsonString);
+                displayResults(result);
+            } else {
+                console.error('Invalid JSON response from AI:', rawContent);
+                throw new Error("No valid JSON object found in the AI response.");
+            }
 
         } catch (error)
         {
