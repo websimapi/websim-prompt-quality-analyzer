@@ -133,6 +133,7 @@ button#analyze-button:hover {
     cursor: pointer;
     transition: background-color 0.3s ease;
     font-family: 'Space Grotesk', sans-serif;
+    margin-bottom: 25px;
 }
 
 #refine-button:hover, #copy-analyze-button:hover {
@@ -205,13 +206,19 @@ button#analyze-button:hover {
 
 #analysis-output .analysis-item {
     margin-bottom: 20px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid #1f4068;
+    padding: 20px;
+    border-radius: 8px;
+    border: 2px solid #1f4068;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 #analysis-output .analysis-item:last-child {
-    border-bottom: none;
     margin-bottom: 0;
-    padding-bottom: 0;
+}
+
+#analysis-output .analysis-item.selected-for-refinement {
+    border-color: #e43f5a;
+    background-color: #1f4068;
 }
 
 #analysis-output .analysis-item-header {
@@ -347,4 +354,4 @@ textarea#refined-prompt-output:focus {
 }
 
 .icon {
-    margin-right: 10px;
+    margin-right: 10px

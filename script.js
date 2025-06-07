@@ -4,7 +4,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultsSection = document.getElementById('results-section');
     const analysisOutput = document.getElementById('analysis-output');
     const refineSection = document.getElementById('refine-section');
-    const refinementOptions = document.getElementById('refinement-options');
     const refineButton = document.getElementById('refine-button');
     const refinedPromptContainer = document.getElementById('refined-prompt-container');
 
@@ -141,7 +140,7 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
 
 
             html += `
-                <div class="analysis-item">
+                <div class="analysis-item selected-for-refinement" data-principle="${item.principle}" data-feedback="${item.feedback}" data-selected="true">
                     <div class="analysis-item-header">
                         <h3>${item.principle}</h3>
                         <span class="item-score" style="color: ${itemColor};">${item.score} / 20</span>
@@ -156,32 +155,13 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
         
         analysisOutput.innerHTML = html;
 
-        // Populate refinement options
-        refinementOptions.innerHTML = '';
-        data.analysis.forEach((item, index) => {
-            const optionEl = document.createElement('div');
-            optionEl.className = 'refine-option';
-            
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.id = `principle-${index}`;
-            checkbox.value = item.principle;
-            checkbox.dataset.feedback = item.feedback;
-
-            const label = document.createElement('label');
-            label.htmlFor = `principle-${index}`;
-            label.textContent = item.principle;
-            
-            optionEl.appendChild(checkbox);
-            optionEl.appendChild(label);
-
-            optionEl.addEventListener('click', (e) => {
-                if (e.target.nodeName !== 'INPUT') {
-                    checkbox.checked = !checkbox.checked;
-                }
+        // Add click listeners to analysis items to toggle selection
+        analysisOutput.querySelectorAll('.analysis-item').forEach(itemEl => {
+            itemEl.addEventListener('click', () => {
+                const isSelected = itemEl.dataset.selected === 'true';
+                itemEl.dataset.selected = isSelected ? 'false' : 'true';
+                itemEl.classList.toggle('selected-for-refinement');
             });
-
-            refinementOptions.appendChild(optionEl);
         });
 
         refineSection.classList.remove('hidden');
@@ -191,9 +171,9 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
     
     refineButton.addEventListener('click', async () => {
         const originalPrompt = promptInput.value.trim();
-        const selectedOptions = document.querySelectorAll('#refinement-options input:checked');
+        const selectedItems = document.querySelectorAll('#analysis-output .analysis-item.selected-for-refinement');
 
-        if (selectedOptions.length === 0) {
+        if (selectedItems.length === 0) {
             // A non-blocking way to show an error might be better, but alert is simple and effective.
             const refineBtn = document.getElementById('refine-button');
             const originalText = refineBtn.textContent;
@@ -205,8 +185,8 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
         }
 
         let improvementAreas = 'Please improve the prompt by focusing on these areas:\n';
-        selectedOptions.forEach(option => {
-            improvementAreas += `- **${option.value}**: ${option.dataset.feedback}\n`;
+        selectedItems.forEach(item => {
+            improvementAreas += `- **${item.dataset.principle}**: ${item.dataset.feedback}\n`;
         });
 
         const userMessageForRefinement = `Original Prompt:\n"${originalPrompt}"\n\n${improvementAreas}`;
