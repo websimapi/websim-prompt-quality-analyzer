@@ -54,6 +54,7 @@ h2 {
     display: flex;
     flex-direction: column;
     gap: 30px;
+    min-width: 0; /* Prevents content from overflowing grid container */
 }
 
 .checklist ul {
@@ -135,6 +136,8 @@ textarea#refined-prompt-output {
     resize: vertical;
     margin: 0;
     line-height: 1.5;
+    white-space: pre-wrap; /* Ensures consistent wrapping */
+    overflow-wrap: break-word; /* Breaks long words to prevent overflow */
 }
 
 textarea#prompt-input,
