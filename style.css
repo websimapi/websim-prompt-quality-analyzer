@@ -120,6 +120,25 @@ button#analyze-button:hover {
     background-color: #b83248;
 }
 
+#refine-button, #copy-analyze-button {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    background-color: #e43f5a;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    font-size: 1.2em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+    font-family: 'Space Grotesk', sans-serif;
+}
+
+#refine-button:hover, #copy-analyze-button:hover {
+    background-color: #b83248;
+}
+
 .hidden {
     display: none;
 }
@@ -236,7 +255,96 @@ button#analyze-button:hover {
     color: #c0c0e0;
 }
 
+#refine-section {
+    margin-top: 40px;
+    padding-top: 30px;
+    border-top: 1px solid #1f4068;
+}
+
+#refine-section h3 {
+    color: #e0e0e0;
+    margin-top: 0;
+    margin-bottom: 5px;
+}
+
+.refine-instructions {
+    margin-bottom: 20px;
+    font-size: 0.95em;
+    color: #c0c0e0;
+}
+
+#refinement-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.refine-option {
+    display: flex;
+    align-items: center;
+    background-color: #1a1a2e;
+    padding: 12px;
+    border-radius: 5px;
+    border: 1px solid #1f4068;
+    cursor: pointer;
+    transition: background-color 0.2s, border-color 0.2s;
+}
+
+.refine-option:has(input:checked) {
+    background-color: #1f4068;
+    border-color: #e43f5a;
+}
+
+.refine-option:hover {
+    background-color: #1f4068;
+}
+
+.refine-option input[type="checkbox"] {
+    margin-right: 12px;
+    min-width: 18px;
+    width: 18px;
+    height: 18px;
+    accent-color: #e43f5a;
+    cursor: pointer;
+}
+
+.refine-option label {
+    color: #e0e0e0;
+    font-weight: bold;
+    cursor: pointer;
+    flex-grow: 1;
+}
+
+#refined-prompt-container {
+    margin-top: 25px;
+}
+
+#refined-prompt-container h4 {
+    color: #e0e0e0;
+    margin-bottom: 10px;
+}
+
+textarea#refined-prompt-output {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 150px;
+    background-color: #1a1a2e;
+    border: 1px solid #1f4068;
+    color: #e0e0e0;
+    padding: 15px;
+    border-radius: 5px;
+    font-family: 'Roboto Mono', monospace;
+    font-size: 1rem;
+    resize: vertical;
+    margin-bottom: 10px;
+}
+
+textarea#refined-prompt-output:focus {
+    outline: none;
+    border-color: #e43f5a;
+    box-shadow: 0 0 10px rgba(228, 63, 90, 0.5);
+}
+
 .icon {
     margin-right: 10px;
-    font-size: 1.2em;
-}

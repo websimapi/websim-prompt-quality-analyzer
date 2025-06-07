@@ -2,8 +2,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const promptInput = document.getElementById('prompt-input');
     const analyzeButton = document.getElementById('analyze-button');
     const resultsSection = document.getElementById('results-section');
-    const loader = document.getElementById('loader');
     const analysisOutput = document.getElementById('analysis-output');
+    const refineSection = document.getElementById('refine-section');
+    const refinementOptions = document.getElementById('refinement-options');
+    const refineButton = document.getElementById('refine-button');
+    const refinedPromptContainer = document.getElementById('refined-prompt-container');
 
     const systemPrompt = `You are a world-class prompt engineering expert, acting as a strict but fair evaluator. Your task is to analyze a user's prompt and score it based on the principles of prompt engineering mastery.
 
@@ -60,6 +63,17 @@ Respond ONLY with a JSON object following this exact schema. Do not include any 
   "summary": "A brief, one-sentence summary of the evaluation and the single most important tip for improvement based on the lowest-scoring areas."
 }`;
 
+    const refineSystemPrompt = `You are a prompt engineering expert. Your task is to rewrite a user's prompt to improve it based on specific feedback. The user has provided their original prompt and selected key principles they want to enhance.
+
+Your goal is to generate a new, improved prompt that directly addresses the feedback for the selected principles.
+
+- **DO:** Rewrite the original prompt to be a better, more effective prompt.
+- **DO:** Incorporate the specific feedback provided for the selected principles.
+- **DO NOT:** Just explain what to do or add conversational text like "Here is the refined prompt:".
+- **DO NOT:** Talk to the user or add conversational text.
+
+Respond ONLY with the rewritten prompt as a plain text string. Do not include any explanations, greetings, or markdown formatting. Just output the text of the new prompt.`;
+
     analyzeButton.addEventListener('click', async () => {
         const userPrompt = promptInput.value.trim();
         if (!userPrompt) {
@@ -69,6 +83,8 @@ Respond ONLY with a JSON object following this exact schema. Do not include any 
         }
 
         resultsSection.classList.remove('hidden');
+        refineSection.classList.add('hidden');
+        refinedPromptContainer.classList.add('hidden');
         analysisOutput.innerHTML = `
             <div class="loader-content">
                 <div class="spinner"></div>
@@ -139,8 +155,103 @@ Respond ONLY with a JSON object following this exact schema. Do not include any 
         });
         
         analysisOutput.innerHTML = html;
+
+        // Populate refinement options
+        refinementOptions.innerHTML = '';
+        data.analysis.forEach((item, index) => {
+            const optionEl = document.createElement('div');
+            optionEl.className = 'refine-option';
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `principle-${index}`;
+            checkbox.value = item.principle;
+            checkbox.dataset.feedback = item.feedback;
+
+            const label = document.createElement('label');
+            label.htmlFor = `principle-${index}`;
+            label.textContent = item.principle;
+            
+            optionEl.appendChild(checkbox);
+            optionEl.appendChild(label);
+
+            optionEl.addEventListener('click', (e) => {
+                if (e.target.nodeName !== 'INPUT') {
+                    checkbox.checked = !checkbox.checked;
+                }
+            });
+
+            refinementOptions.appendChild(optionEl);
+        });
+
+        refineSection.classList.remove('hidden');
+        refinedPromptContainer.classList.add('hidden');
+        refinedPromptContainer.innerHTML = ''; // Clear previous refined prompt
     }
     
+    refineButton.addEventListener('click', async () => {
+        const originalPrompt = promptInput.value.trim();
+        const selectedOptions = document.querySelectorAll('#refinement-options input:checked');
+
+        if (selectedOptions.length === 0) {
+            // A non-blocking way to show an error might be better, but alert is simple and effective.
+            const refineBtn = document.getElementById('refine-button');
+            const originalText = refineBtn.textContent;
+            refineBtn.textContent = 'Please select a principle first!';
+            setTimeout(() => {
+                refineBtn.textContent = originalText;
+            }, 2000);
+            return;
+        }
+
+        let improvementAreas = 'Please improve the prompt by focusing on these areas:\n';
+        selectedOptions.forEach(option => {
+            improvementAreas += `- **${option.value}**: ${option.dataset.feedback}\n`;
+        });
+
+        const userMessageForRefinement = `Original Prompt:\n"${originalPrompt}"\n\n${improvementAreas}`;
+
+        refinedPromptContainer.classList.remove('hidden');
+        refinedPromptContainer.innerHTML = `
+            <div class="loader-content">
+                <div class="spinner"></div>
+                <p>Generating refined prompt...</p>
+            </div>
+        `;
+
+        try {
+            const completion = await websim.chat.completions.create({
+                messages: [
+                    { role: 'system', content: refineSystemPrompt },
+                    { role: 'user', content: userMessageForRefinement }
+                ]
+            });
+
+            const refinedPrompt = completion.content.trim().replace(/^"|"$/g, ''); // Remove quotes if AI wraps it
+
+            refinedPromptContainer.innerHTML = `
+                <h4>Suggested New Prompt:</h4>
+                <textarea id="refined-prompt-output" readonly>${refinedPrompt}</textarea>
+                <button id="copy-analyze-button">Copy & Analyze New Prompt</button>
+            `;
+
+            document.getElementById('copy-analyze-button').addEventListener('click', () => {
+                promptInput.value = refinedPrompt;
+                analyzeButton.click();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            
+            const refinedPromptTextarea = document.getElementById('refined-prompt-output');
+            refinedPromptTextarea.addEventListener('click', () => {
+                refinedPromptTextarea.select();
+            });
+
+        } catch (error) {
+            console.error('Error refining prompt:', error);
+            refinedPromptContainer.innerHTML = `<p style="color: #e43f5a;">An error occurred while refining the prompt. Please try again.</p>`;
+        }
+    });
+
     // Set a default prompt for demonstration
     promptInput.value = "write about dogs";
 });
