@@ -62,12 +62,18 @@ Respond ONLY with a JSON object following this exact schema. Do not include any 
   "summary": "A brief, one-sentence summary of the evaluation and the single most important tip for improvement based on the lowest-scoring areas."
 }`;
 
-    const refineSystemPrompt = `You are a prompt engineering expert. Your task is to rewrite a user's prompt to improve it based on specific feedback. The user has provided their original prompt and selected key principles they want to enhance.
+    const refineSystemPrompt = `You are a world-class prompt engineering expert. Your task is to rewrite and improve a user's prompt.
 
-Your goal is to generate a new, improved prompt that directly addresses the feedback for the selected principles.
+You will be given:
+1.  The user's original prompt.
+2.  A list of "improvement areas" with feedback on what to fix. These are the principles the user has selected to improve.
+3.  A list of "preservation areas". These are principles where the prompt is already strong.
+
+Your goal is to generate a new, improved prompt that surgically enhances the "improvement areas" while carefully preserving the strengths of the "preservation areas".
 
 - **DO:** Rewrite the original prompt to be a better, more effective prompt.
-- **DO:** Incorporate the specific feedback provided for the selected principles.
+- **DO:** Incorporate the specific feedback for the principles listed under "improvement areas".
+- **DO:** Meticulously ensure that the parts of the prompt related to the "preservation areas" are not weakened or removed. The new prompt must maintain its quality in these aspects.
 - **DO NOT:** Just explain what to do or add conversational text like "Here is the refined prompt:".
 - **DO NOT:** Talk to the user or add conversational text.
 
@@ -171,7 +177,9 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
     
     refineButton.addEventListener('click', async () => {
         const originalPrompt = promptInput.value.trim();
-        const selectedItems = document.querySelectorAll('#analysis-output .analysis-item.selected-for-refinement');
+        const allItems = document.querySelectorAll('#analysis-output .analysis-item');
+        const selectedItems = Array.from(allItems).filter(item => item.dataset.selected === 'true');
+        const deselectedItems = Array.from(allItems).filter(item => item.dataset.selected === 'false');
 
         if (selectedItems.length === 0) {
             // A non-blocking way to show an error might be better, but alert is simple and effective.
@@ -184,12 +192,20 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
             return;
         }
 
-        let improvementAreas = 'Please improve the prompt by focusing on these areas:\n';
+        let improvementAreas = 'Focus on improving the prompt in these areas:\n';
         selectedItems.forEach(item => {
             improvementAreas += `- **${item.dataset.principle}**: ${item.dataset.feedback}\n`;
         });
 
-        const userMessageForRefinement = `Original Prompt:\n"${originalPrompt}"\n\n${improvementAreas}`;
+        let preservationAreas = '';
+        if (deselectedItems.length > 0) {
+            preservationAreas += '\nThe prompt is already good in these areas. DO NOT degrade these aspects while making your improvements. Preserve these strengths:\n';
+            deselectedItems.forEach(item => {
+                preservationAreas += `- **${item.dataset.principle}**\n`;
+            });
+        }
+
+        const userMessageForRefinement = `Original Prompt:\n"${originalPrompt}"\n\n${improvementAreas}${preservationAreas}`;
 
         refinedPromptContainer.classList.remove('hidden');
         refinedPromptContainer.innerHTML = `
