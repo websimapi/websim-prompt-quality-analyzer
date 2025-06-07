@@ -7,62 +7,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const refineButton = document.getElementById('refine-button');
     const refinedPromptContainer = document.getElementById('refined-prompt-container');
 
-    const systemPrompt = `You are a world-class prompt engineering expert, acting as a strict but fair evaluator. Your task is to analyze a user's prompt and score it based on the principles of prompt engineering mastery.
-
-Your analysis must be based on the following five key principles derived from expert guides. Be critical and hold a high standard.
-
-1.  **Clarity & Specificity**: Does the prompt use precise, unambiguous language? Does it clearly define the task, avoiding vague terms like "make it better"? (Combines "Clarity Over Brevity" and "Specificity Drives Quality")
-2.  **Contextual Richness**: Does the prompt provide sufficient context for the AI to excel? This includes the target audience, the purpose of the output, background information, and any relevant domain knowledge. ("Context is King")
-3.  **Example-Driven Guidance**: Does the prompt effectively use examples (single or few-shot) to demonstrate the desired style, format, or structure of the output?
-4.  **Structured Thinking**: For complex tasks, does the prompt guide the AI's reasoning process? Does it break the problem down into logical steps or ask for a chain-of-thought explanation?
-5.  **Advanced Techniques**: Does the prompt leverage more advanced techniques like assigning a specific role/persona ("Act as a..."), applying constraints, or using meta-prompting?
-
-For each principle, provide a score from 0 to 20. The total score will be out of 100.
-
-Based on the total score, assign a final grade and provide a summary with actionable feedback.
-
--   **90-100: A (Excellent)**: An expertly crafted prompt that excels in nearly all areas.
--   **80-89: B (Good)**: A strong prompt that is effective but could be refined in one or two areas.
--   **70-79: C (Average)**: A decent prompt that gets the job done but lacks detail and advanced techniques.
--   **60-69: D (Below Average)**: The prompt is functional but has significant clarity, context, or structure issues.
--   **0-59: F (Poor)**: A vague, ineffective prompt that is unlikely to produce a good result.
-
-IMPORTANT: When creating string values for the JSON response (like in the "feedback" or "summary" fields), you MUST ensure that any double quotes (") within the string are properly escaped with a backslash (e.g., \\"). This is critical for generating valid JSON that can be parsed.
-
-Respond ONLY with a JSON object following this exact schema. Do not include any other text, markdown, or explanations.
-
-{
-  "analysis": [
-    {
-      "principle": "Clarity & Specificity",
-      "score": 18,
-      "feedback": "Concise, specific feedback on this principle, explaining the score."
-    },
-    {
-      "principle": "Contextual Richness",
-      "score": 15,
-      "feedback": "Concise, specific feedback on this principle, explaining the score."
-    },
-    {
-      "principle": "Example-Driven Guidance",
-      "score": 0,
-      "feedback": "Concise, specific feedback on this principle, explaining the score."
-    },
-    {
-      "principle": "Structured Thinking",
-      "score": 10,
-      "feedback": "Concise, specific feedback on this principle, explaining the score."
-    },
-    {
-      "principle": "Advanced Techniques",
-      "score": 5,
-      "feedback": "Concise, specific feedback on this principle, explaining the score."
-    }
-  ],
-  "totalScore": 48,
-  "grade": "F",
-  "summary": "A brief, one-sentence summary of the evaluation and the single most important tip for improvement based on the lowest-scoring areas."
-}`;
+    const principles = [
+        {
+            name: "Clarity & Specificity",
+            description: "Does the prompt use precise, unambiguous language? Does it clearly define the task, avoiding vague terms like 'make it better'? (Combines 'Clarity Over Brevity' and 'Specificity Drives Quality')"
+        },
+        {
+            name: "Contextual Richness",
+            description: "Does the prompt provide sufficient context for the AI to excel? This includes the target audience, the purpose of the output, background information, and any relevant domain knowledge. ('Context is King')"
+        },
+        {
+            name: "Example-Driven Guidance",
+            description: "Does the prompt effectively use examples (single or few-shot) to demonstrate the desired style, format, or structure of the output?"
+        },
+        {
+            name: "Structured Thinking",
+            description: "For complex tasks, does the prompt guide the AI's reasoning process? Does it break the problem down into logical steps or ask for a chain-of-thought explanation?"
+        },
+        {
+            name: "Advanced Techniques",
+            description: "Does the prompt leverage more advanced techniques like assigning a specific role/persona ('Act as a...'), applying constraints, or using meta-prompting?"
+        }
+    ];
 
     const refineSystemPrompt = `You are a world-class prompt engineering expert. Your task is to rewrite and improve a user's prompt.
 
@@ -81,6 +47,103 @@ Your goal is to generate a new, improved prompt that surgically enhances the "im
 
 Respond ONLY with the rewritten prompt as a plain text string. Do not include any explanations, greetings, or markdown formatting. Just output the text of the new prompt.`;
 
+    async function analyzePrinciple(principle, userPrompt) {
+        const systemPromptForPrinciple = `You are an expert prompt evaluator. Your task is to analyze a user's prompt based *only* on the following principle:
+
+**Principle: ${principle.name}**
+**Description:** ${principle.description}
+
+Critically evaluate how well the prompt adheres to this principle. Provide a score from 0 to 20 (where 20 is a perfect score) and concise, actionable feedback explaining your reasoning.
+
+IMPORTANT: When creating the feedback string, you MUST ensure that any double quotes (") are properly escaped with a backslash (e.g., \\"). This is critical for generating valid JSON.
+
+Respond ONLY with a valid JSON object following this exact schema. Do not include any other text, markdown, or explanations.
+{
+  "score": <number_from_0_to_20>,
+  "feedback": "<string_feedback>"
+}`;
+
+        const completion = await websim.chat.completions.create({
+            messages: [
+                { role: "system", content: systemPromptForPrinciple },
+                { role: "user", content: userPrompt },
+            ],
+            json: true,
+        });
+
+        const rawContent = completion.content;
+        const match = rawContent.match(/{[\s\S]*}/);
+        if (match) {
+            const jsonString = match[0];
+            try {
+                const result = JSON.parse(jsonString);
+                return { principle: principle.name, ...result };
+            } catch (e) {
+                console.error(`Error parsing JSON for principle ${principle.name}:`, e);
+                console.error('Raw content was:', rawContent);
+                throw new Error(`Failed to parse analysis for ${principle.name}.`);
+            }
+        } else {
+            console.error(`Invalid JSON response for principle ${principle.name}:`, rawContent);
+            throw new Error(`Failed to get a valid analysis for ${principle.name}.`);
+        }
+    }
+
+    async function getSummaryAndGrade(analysisResults) {
+        const totalScore = analysisResults.reduce((sum, item) => sum + (item.score || 0), 0);
+
+        const analysisText = analysisResults.map(item =>
+            `- ${item.principle} (Score: ${item.score}/20): ${item.feedback}`
+        ).join('\n');
+
+        const systemPromptForSummary = `You are an expert prompt evaluator. Based on the following detailed analysis of a user's prompt, you need to provide a final summary.
+
+**Detailed Analysis:**
+${analysisText}
+
+**Total Score:** ${totalScore} out of 100.
+
+Your tasks:
+1.  Assign a final grade based on the total score:
+    -   90-100: A (Excellent)
+    -   80-89: B (Good)
+    -   70-79: C (Average)
+    -   60-69: D (Below Average)
+    -   0-59: F (Poor)
+2.  Write a brief, one-sentence summary of the evaluation. This summary should highlight the overall quality and mention the single most important area for improvement based on the lowest-scoring principles.
+
+Respond ONLY with a valid JSON object following this exact schema. Do not include any other text.
+{
+  "grade": "<A-F_string>",
+  "summary": "<one_sentence_summary_string>"
+}`;
+
+        const completion = await websim.chat.completions.create({
+            messages: [
+                { role: "system", content: systemPromptForSummary },
+                { role: "user", content: "Provide the final grade and summary based on the analysis." }
+            ],
+            json: true,
+        });
+
+        const rawContent = completion.content;
+        const match = rawContent.match(/{[\s\S]*}/);
+        if (match) {
+            const jsonString = match[0];
+            try {
+                const summaryResult = JSON.parse(jsonString);
+                return { totalScore, ...summaryResult };
+            } catch (e) {
+                console.error('Error parsing JSON for summary:', e);
+                console.error('Raw content was:', rawContent);
+                throw new Error("Failed to parse the final summary.");
+            }
+        } else {
+            console.error('Invalid JSON response for summary:', rawContent);
+            throw new Error("Failed to get a valid summary.");
+        }
+    }
+
     analyzeButton.addEventListener('click', async () => {
         const userPrompt = promptInput.value.trim();
         if (!userPrompt) {
@@ -95,37 +158,31 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
         analysisOutput.innerHTML = `
             <div class="loader-content">
                 <div class="spinner"></div>
-                <p>Analyzing your prompt...</p>
+                <p>Analyzing your prompt step-by-step...</p>
             </div>
         `;
 
         try {
-            const completion = await websim.chat.completions.create({
-                messages: [
-                    { role: "system", content: systemPrompt },
-                    { role: "user", content: userPrompt },
-                ],
-                json: true,
-            });
+            // 1. Analyze each principle in parallel
+            const analysisPromises = principles.map(p => analyzePrinciple(p, userPrompt));
+            const analysisResults = await Promise.all(analysisPromises);
 
-            const rawContent = completion.content;
-            // The AI might wrap the JSON in a markdown block or add other text.
-            // We'll extract the JSON object from the response string.
-            const match = rawContent.match(/{[\s\S]*}/);
+            // 2. Get the summary and grade based on the collected analysis
+            const summaryData = await getSummaryAndGrade(analysisResults);
 
-            if (match) {
-                const jsonString = match[0];
-                const result = JSON.parse(jsonString);
-                displayResults(result);
-            } else {
-                console.error('Invalid JSON response from AI:', rawContent);
-                throw new Error("No valid JSON object found in the AI response.");
-            }
+            // 3. Combine everything into the final data object
+            const finalData = {
+                analysis: analysisResults,
+                totalScore: summaryData.totalScore,
+                grade: summaryData.grade,
+                summary: summaryData.summary,
+            };
 
-        } catch (error)
-        {
+            displayResults(finalData);
+
+        } catch (error) {
             console.error('Error analyzing prompt:', error);
-            analysisOutput.innerHTML = `<p style="color: #e43f5a;">An error occurred while analyzing the prompt. This can happen with very complex or unusual prompts. Please try again with a different prompt.</p>`;
+            analysisOutput.innerHTML = `<p style="color: #e43f5a;">An error occurred while analyzing the prompt. ${error.message}. Please try again.</p>`;
         }
     });
 
@@ -156,7 +213,6 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
             let itemColor = '#e43f5a';
             if (percentage >= 80) itemColor = '#2ecc71';
             else if (percentage >= 70) itemColor = '#f1c40f';
-
 
             html += `
                 <div class="analysis-item selected-for-refinement" data-principle="${item.principle}" data-feedback="${item.feedback}" data-selected="true">
