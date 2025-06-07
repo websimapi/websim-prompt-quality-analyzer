@@ -1,4 +1,17 @@
 document.addEventListener('DOMContentLoaded', () => {
+    function escapeHtml(unsafe) {
+        return unsafe
+             .replace(/&/g, "&amp;")
+             .replace(/</g, "&lt;")
+             .replace(/>/g, "&gt;")
+             .replace(/"/g, "&quot;")
+             .replace(/'/g, "&#039;");
+    }
+
+    function escapeRegExp(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // $& means the whole matched string
+    }
+    
     const promptInput = document.getElementById('prompt-input');
     const analyzeButton = document.getElementById('analyze-button');
     const resultsSection = document.getElementById('results-section');
