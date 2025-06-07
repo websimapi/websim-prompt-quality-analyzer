@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Quality Analyzer</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Prompt Quality Analyzer</h1>
+            <p>Enter your prompt below to get an analysis and a score based on prompt engineering best practices.</p>
+        </header>
+
+        <main>
+            <div class="left-panel">
+                <div class="prompt-section">
+                    <h2>Your Prompt</h2>
+                    <textarea id="prompt-input" placeholder="e.g., 'write about dogs'"></textarea>
+                    <button id="analyze-button">Analyze Prompt</button>
+                </div>
+
+                <div class="checklist">
+                    <h2>Key Principles for Great Prompts</h2>
+                    <ul>
+                        <li><strong>Be Specific and Detailed:</strong> Avoid vague requests. Provide context, constraints, and desired output length/format.</li>
+                        <li><strong>Use Examples Strategically:</strong> Show the AI what you want with concrete examples (e.g., style, format).</li>
+                        <li><strong>Break Complex Tasks into Steps:</strong> Guide the AI through a reasoning process for complicated requests.</li>
+                        <li><strong>Experiment with Different Approaches:</strong> Try techniques like role-playing ("Act as..."), constraints, or structured formats.</li>
+                    </ul>
+                    <p class="footnote">The analysis will focus on these key, evaluatable principles.</p>
+                </div>
+            </div>
+            
+            <div class="right-panel">
+                <div id="results-section" class="hidden">
+                    <h2>Analysis</h2>
+                    <div id="loader" class="hidden">
+                        <div class="spinner"></div>
+                        <p>Analyzing your prompt...</p>
+                    </div>
+                    <div id="analysis-output"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
