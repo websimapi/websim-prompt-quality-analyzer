@@ -54,7 +54,6 @@ h2 {
     display: flex;
     flex-direction: column;
     gap: 30px;
-    min-width: 0; /* Prevents content from overflowing grid container */
 }
 
 .checklist ul {
@@ -136,8 +135,7 @@ textarea#refined-prompt-output {
     resize: vertical;
     margin: 0;
     line-height: 1.5;
-    white-space: pre-wrap; /* Ensures consistent wrapping */
-    overflow-wrap: break-word; /* Breaks long words to prevent overflow */
+    overflow-wrap: break-word; /* Prevents overflow from long words */
 }
 
 textarea#prompt-input,
@@ -216,6 +214,7 @@ button#analyze-button:hover {
     border-radius: 5px;
     height: 100%;
     box-sizing: border-box;
+    overflow-y: auto; /* Allows scrolling for long analysis results */
 }
 
 .loader-content {
@@ -268,6 +267,7 @@ button#analyze-button:hover {
     margin-top: 15px;
     border-left: 4px solid #1f4068;
     background-color: rgba(0,0,0,0.2);
+    overflow-wrap: break-word; /* Prevents overflow from long words */
 }
 
 #analysis-output .analysis-item {
@@ -326,6 +326,7 @@ button#analyze-button:hover {
     margin: 0;
     font-size: 0.95em;
     color: #c0c0e0;
+    overflow-wrap: break-word; /* Prevents overflow from long words */
 }
 
 #refine-section {
