@@ -144,6 +144,93 @@ Respond ONLY with a valid JSON object following this exact schema. Do not includ
         }
     }
 
+    async function setupColorDetection(textareaId, highlighterId, swatchesId) {
+        const textarea = document.getElementById(textareaId);
+        const highlighter = document.getElementById(highlighterId);
+        const swatchesContainer = document.getElementById(swatchesId);
+
+        if (!textarea || !highlighter || !swatchesContainer) {
+            console.error("Color detection setup failed: one or more elements not found.", {textareaId, highlighterId, swatchesId});
+            return;
+        }
+
+        const llmSystemPrompt = `You are a color detection expert. Analyze the user's text and identify all color mentions (e.g., 'red', '#FF0000', 'sky blue', 'dark green'). Respond with a JSON array of objects, where each object has 'text' (the exact color phrase from the input) and 'hex' (the corresponding CSS-compatible hex code, e.g., '#FF0000'). If no colors are found, return an empty array. Respond ONLY with the JSON array and no other text or markdown.`;
+
+        const extractColors = async (text) => {
+            if (!text.trim()) return [];
+            try {
+                const completion = await websim.chat.completions.create({
+                    messages: [
+                        { role: "system", content: llmSystemPrompt },
+                        { role: "user", content: text }
+                    ],
+                    json: true,
+                });
+                const result = JSON.parse(completion.content);
+                if (Array.isArray(result)) {
+                    return result.filter(item => item.text && item.hex);
+                }
+                return [];
+            } catch (error) {
+                console.error("Error extracting colors:", error);
+                return [];
+            }
+        };
+
+        const updateHighlights = (text, textToHighlight) => {
+            let content = escapeHtml(text);
+            if (textToHighlight) {
+                const regex = new RegExp(escapeRegExp(textToHighlight), 'gi');
+                content = content.replace(regex, `<span class="highlight-color">$&</span>`);
+            }
+            highlighter.innerHTML = content;
+        };
+        
+        const syncScroll = () => {
+            highlighter.scrollTop = textarea.scrollTop;
+            highlighter.scrollLeft = textarea.scrollLeft;
+        };
+
+        let debounceTimer;
+        const onInput = () => {
+            const text = textarea.value;
+            updateHighlights(text, null);
+            syncScroll();
+
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(async () => {
+                const colors = await extractColors(text);
+                swatchesContainer.innerHTML = '';
+                colors.forEach(color => {
+                    const swatch = document.createElement('div');
+                    swatch.className = 'color-swatch';
+                    swatch.style.backgroundColor = color.hex;
+                    swatch.dataset.colorText = color.text;
+                    swatch.title = `${color.text} (${color.hex})`;
+
+                    swatch.addEventListener('mouseenter', () => {
+                        updateHighlights(textarea.value, color.text);
+                    });
+                    swatch.addEventListener('mouseleave', () => {
+                        updateHighlights(textarea.value, null);
+                    });
+
+                    swatchesContainer.appendChild(swatch);
+                });
+            }, 500);
+        };
+        
+        textarea.addEventListener('input', onInput);
+        textarea.addEventListener('scroll', syncScroll);
+
+        // Initial check
+        if (textarea.value) {
+            onInput();
+        }
+    }
+
+    setupColorDetection('prompt-input', 'prompt-highlighter', 'prompt-color-swatches');
+
     analyzeButton.addEventListener('click', async () => {
         const userPrompt = promptInput.value.trim();
         if (!userPrompt) {
@@ -296,9 +383,21 @@ Respond ONLY with a valid JSON object following this exact schema. Do not includ
 
             refinedPromptContainer.innerHTML = `
                 <h4>Suggested New Prompt:</h4>
-                <textarea id="refined-prompt-output" readonly>${refinedPrompt}</textarea>
+                <div class="color-swatch-container" id="refined-color-swatches"></div>
+                <div class="editor-wrapper">
+                    <textarea id="refined-prompt-output" readonly></textarea>
+                    <div id="refined-highlighter" class="highlighter-mirror"></div>
+                </div>
                 <button id="copy-analyze-button">Copy & Analyze New Prompt</button>
             `;
+            
+            setTimeout(() => {
+                const refinedTextarea = document.getElementById('refined-prompt-output');
+                if (refinedTextarea) {
+                    refinedTextarea.value = refinedPrompt;
+                    setupColorDetection('refined-prompt-output', 'refined-highlighter', 'refined-color-swatches');
+                }
+            }, 0);
 
             document.getElementById('copy-analyze-button').addEventListener('click', () => {
                 promptInput.value = refinedPrompt;
