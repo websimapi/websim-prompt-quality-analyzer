@@ -157,28 +157,36 @@ button#analyze-button:hover {
 
 #analysis-output .score-card {
     text-align: center;
-    margin-bottom: 25px;
+    margin-bottom: 30px;
 }
 
-#analysis-output .score {
-    font-size: 5em;
+#analysis-output .score-grade {
+    font-size: 4em;
     font-weight: bold;
     font-family: 'Roboto Mono', monospace;
     line-height: 1;
+}
+
+#analysis-output .score-total {
+    font-size: 1.2em;
+    font-weight: bold;
+    font-family: 'Roboto Mono', monospace;
+    margin-top: 5px;
+    color: #c0c0e0;
 }
 
 #analysis-output .summary {
     font-style: italic;
     padding: 15px;
     border-radius: 5px;
-    margin-top: 10px;
+    margin-top: 15px;
     border-left: 4px solid #1f4068;
     background-color: rgba(0,0,0,0.2);
 }
 
 #analysis-output .analysis-item {
-    margin-bottom: 15px;
-    padding-bottom: 15px;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
     border-bottom: 1px solid #1f4068;
 }
 #analysis-output .analysis-item:last-child {
@@ -187,16 +195,43 @@ button#analyze-button:hover {
     padding-bottom: 0;
 }
 
+#analysis-output .analysis-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
 #analysis-output .analysis-item h3 {
-    margin: 0 0 8px 0;
+    margin: 0;
     color: #e0e0e0;
     font-size: 1.1em;
-    display: flex;
-    align-items: center;
 }
+
+#analysis-output .item-score {
+    font-family: 'Roboto Mono', monospace;
+    font-size: 1.1em;
+    font-weight: bold;
+}
+
+#analysis-output .score-bar-container {
+    height: 8px;
+    width: 100%;
+    background-color: #1a1a2e;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+    border: 1px solid #1f4068;
+}
+
+#analysis-output .score-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease-in-out;
+}
+
 #analysis-output .analysis-item p {
     margin: 0;
-    padding-left: 26px;
     font-size: 0.95em;
     color: #c0c0e0;
 }

@@ -5,41 +5,59 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = document.getElementById('loader');
     const analysisOutput = document.getElementById('analysis-output');
 
-    const systemPrompt = `You are a world-class prompt engineering expert. Your task is to analyze a user's prompt and score it from F (very poor) to A (excellent).
+    const systemPrompt = `You are a world-class prompt engineering expert, acting as a strict but fair evaluator. Your task is to analyze a user's prompt and score it based on the principles of prompt engineering mastery.
 
-Your analysis must be based on the following four key principles:
-1.  **Specific and Detailed**: Is the prompt specific, detailed, and clear? Does it avoid vagueness? Does it include context, constraints, and desired output format/length?
-2.  **Uses Examples**: Does the prompt strategically use examples to demonstrate the desired output style, format, or content?
-3.  **Breaks Down Complexity**: For complex tasks, does the prompt break the problem down into smaller, manageable steps or provide a clear reasoning process?
-4.  **Creative Approaches**: Does the prompt use creative techniques like role-playing ('Act as...'), constraints, or structured formats to guide the AI?
+Your analysis must be based on the following five key principles derived from expert guides. Be critical and hold a high standard.
+
+1.  **Clarity & Specificity**: Does the prompt use precise, unambiguous language? Does it clearly define the task, avoiding vague terms like "make it better"? (Combines "Clarity Over Brevity" and "Specificity Drives Quality")
+2.  **Contextual Richness**: Does the prompt provide sufficient context for the AI to excel? This includes the target audience, the purpose of the output, background information, and any relevant domain knowledge. ("Context is King")
+3.  **Example-Driven Guidance**: Does the prompt effectively use examples (single or few-shot) to demonstrate the desired style, format, or structure of the output?
+4.  **Structured Thinking**: For complex tasks, does the prompt guide the AI's reasoning process? Does it break the problem down into logical steps or ask for a chain-of-thought explanation?
+5.  **Advanced Techniques**: Does the prompt leverage more advanced techniques like assigning a specific role/persona ("Act as a..."), applying constraints to focus the output, or using meta-prompting?
+
+For each principle, provide a score from 0 to 20. The total score will be out of 100.
+
+Based on the total score, assign a final grade and provide a summary with actionable feedback.
+
+-   **90-100: A (Excellent)**: An expertly crafted prompt that excels in nearly all areas.
+-   **80-89: B (Good)**: A strong prompt that is effective but could be refined in one or two areas.
+-   **70-79: C (Average)**: A decent prompt that gets the job done but lacks detail and advanced techniques.
+-   **60-69: D (Below Average)**: The prompt is functional but has significant clarity, context, or structure issues.
+-   **0-59: F (Poor)**: A vague, ineffective prompt that is unlikely to produce a good result.
 
 Respond ONLY with a JSON object following this exact schema. Do not include any other text, markdown, or explanations.
 
 {
   "analysis": [
     {
-      "principle": "Specific and Detailed",
-      "applies": true,
-      "feedback": "Concise feedback on this principle."
+      "principle": "Clarity & Specificity",
+      "score": 18,
+      "feedback": "Concise, specific feedback on this principle, explaining the score."
     },
     {
-      "principle": "Uses Examples",
-      "applies": false,
-      "feedback": "Concise feedback on this principle."
+      "principle": "Contextual Richness",
+      "score": 15,
+      "feedback": "Concise, specific feedback on this principle, explaining the score."
     },
     {
-      "principle": "Breaks Down Complexity",
-      "applies": false,
-      "feedback": "Concise feedback on this principle."
+      "principle": "Example-Driven Guidance",
+      "score": 0,
+      "feedback": "Concise, specific feedback on this principle, explaining the score."
     },
     {
-      "principle": "Creative Approaches",
-      "applies": false,
-      "feedback": "Concise feedback on this principle."
+      "principle": "Structured Thinking",
+      "score": 10,
+      "feedback": "Concise, specific feedback on this principle, explaining the score."
+    },
+    {
+      "principle": "Advanced Techniques",
+      "score": 5,
+      "feedback": "Concise, specific feedback on this principle, explaining the score."
     }
   ],
-  "score": "B",
-  "summary": "A brief, one-sentence summary of the evaluation and the single most important tip for improvement."
+  "totalScore": 48,
+  "grade": "F",
+  "summary": "A brief, one-sentence summary of the evaluation and the single most important tip for improvement based on the lowest-scoring areas."
 }`;
 
     analyzeButton.addEventListener('click', async () => {
@@ -78,31 +96,43 @@ Respond ONLY with a JSON object following this exact schema. Do not include any 
     });
 
     function displayResults(data) {
-        if (!data || !data.analysis || !data.score || !data.summary) {
+        if (!data || !data.analysis || data.totalScore === undefined || !data.grade || !data.summary) {
              analysisOutput.innerHTML = `<p style="color: #e43f5a;">The AI returned an unexpected response format. Please try again.</p>`;
+             console.error("Unexpected response format:", data);
              return;
         }
 
-        let scoreColor = '#e43f5a'; // Red for F/D
-        if (data.score === 'A' || data.score === 'B') {
-            scoreColor = '#2ecc71'; // Green for A/B
-        } else if (data.score === 'C') {
-            scoreColor = '#f1c40f'; // Yellow for C
+        let gradeColor = '#e43f5a'; // Red for F/D
+        if (data.grade === 'A' || data.grade === 'B') {
+            gradeColor = '#2ecc71'; // Green for A/B
+        } else if (data.grade === 'C') {
+            gradeColor = '#f1c40f'; // Yellow for C
         }
 
         let html = `
             <div class="score-card">
-                <div class="score" style="color: ${scoreColor};">${data.score}</div>
+                <div class="score-grade" style="color: ${gradeColor};">${data.grade}</div>
+                <div class="score-total">Total Score: ${data.totalScore} / 100</div>
                 <p class="summary">${data.summary}</p>
             </div>
         `;
 
         data.analysis.forEach(item => {
-            const icon = item.applies ? '✅' : '❌';
-            const iconColor = item.applies ? '#2ecc71' : '#e43f5a';
+            const percentage = (item.score / 20) * 100;
+            let itemColor = '#e43f5a';
+            if (percentage >= 80) itemColor = '#2ecc71';
+            else if (percentage >= 70) itemColor = '#f1c40f';
+
+
             html += `
                 <div class="analysis-item">
-                    <h3><span class="icon" style="color: ${iconColor};">${icon}</span> ${item.principle}</h3>
+                    <div class="analysis-item-header">
+                        <h3>${item.principle}</h3>
+                        <span class="item-score" style="color: ${itemColor};">${item.score} / 20</span>
+                    </div>
+                    <div class="score-bar-container">
+                        <div class="score-bar" style="width: ${percentage}%; background-color: ${itemColor};"></div>
+                    </div>
                     <p>${item.feedback}</p>
                 </div>
             `;
@@ -112,5 +142,5 @@ Respond ONLY with a JSON object following this exact schema. Do not include any 
     }
     
     // Set a default prompt for demonstration
-    promptInput.value = "Write me a blog post about the benefits of remote work. It should be about 500 words and have a friendly, encouraging tone. Include a section on productivity and another on work-life balance.";
+    promptInput.value = "write about dogs";
 });
