@@ -15,7 +15,7 @@ Your analysis must be based on the following five key principles derived from ex
 2.  **Contextual Richness**: Does the prompt provide sufficient context for the AI to excel? This includes the target audience, the purpose of the output, background information, and any relevant domain knowledge. ("Context is King")
 3.  **Example-Driven Guidance**: Does the prompt effectively use examples (single or few-shot) to demonstrate the desired style, format, or structure of the output?
 4.  **Structured Thinking**: For complex tasks, does the prompt guide the AI's reasoning process? Does it break the problem down into logical steps or ask for a chain-of-thought explanation?
-5.  **Advanced Techniques**: Does the prompt leverage more advanced techniques like assigning a specific role/persona ("Act as a..."), applying constraints to focus the output, or using meta-prompting?
+5.  **Advanced Techniques**: Does the prompt leverage more advanced techniques like assigning a specific role/persona ("Act as a..."), applying constraints, or using meta-prompting?
 
 For each principle, provide a score from 0 to 20. The total score will be out of 100.
 
@@ -26,6 +26,8 @@ Based on the total score, assign a final grade and provide a summary with action
 -   **70-79: C (Average)**: A decent prompt that gets the job done but lacks detail and advanced techniques.
 -   **60-69: D (Below Average)**: The prompt is functional but has significant clarity, context, or structure issues.
 -   **0-59: F (Poor)**: A vague, ineffective prompt that is unlikely to produce a good result.
+
+IMPORTANT: When creating string values for the JSON response (like in the "feedback" or "summary" fields), you MUST ensure that any double quotes (") within the string are properly escaped with a backslash (e.g., \\"). This is critical for generating valid JSON that can be parsed.
 
 Respond ONLY with a JSON object following this exact schema. Do not include any other text, markdown, or explanations.
 
@@ -260,5 +262,53 @@ Respond ONLY with the rewritten prompt as a plain text string. Do not include an
     });
 
     // Set a default prompt for demonstration
-    promptInput.value = "write about dogs";
+    promptInput.value = `You are a senior living magazine columnist known for your warm, empathetic, and deeply knowledgeable advice on enriching the lives of retirees. Your editor has assigned you to write an engaging and informative article of 800-1000 words about the benefits of dog ownership for senior citizens. The article should be written in clear, accessible language, formatted with subheadings to improve readability, and maintain a positive and encouraging tone throughout, emphasizing the joys and companionship that dogs bring to the lives of seniors.
+
+To achieve this, the article should:
+
+1.  Detail at least three distinct physical health benefits, such as increased cardiovascular health due to regular walks and improved mobility. Provide supporting data or anecdotal examples where possible. For instance, discuss how daily walks, even short ones, can help maintain joint flexibility and improve balance, reducing the risk of falls, a common concern for seniors. Explain the reasoning: Regular physical activity is crucial for maintaining health and independence in later years.
+
+2.  Elaborate on the mental and emotional health benefits, including reduced feelings of loneliness and depression, and increased cognitive function through the responsibility of caring for a pet. Include at least one short, heartwarming story illustrating this. For example, narrate the story of a senior who, after losing their spouse, found renewed purpose and joy in caring for a rescue dog, leading to increased social interaction and a brighter outlook on life. The reasoning here is that companionship combats social isolation.
+
+3.  Offer practical advice for seniors considering dog ownership, addressing concerns like choosing the right breed and size of dog based on their physical capabilities, managing costs associated with pet care, and accessing local resources for senior pet owners. Explain why each piece of advice is important; for example, advise on selecting breeds known for their gentle temperament and lower exercise needs, like a Cavalier King Charles Spaniel or a Greyhound. The reasoning: Matching the dog's needs to the senior's abilities is key for a successful partnership.
+
+4.  Incorporate elements similar to the following example article outline and paragraph examples to ensure appropriate tone and structure:
+
+    **Headline:** A Dog's Love: The Perfect Companion for Your Golden Years
+
+    **Introduction:** (Warm, inviting tone) Briefly introduce the joys of dog ownership and its particular relevance for seniors.
+    *Example Paragraph:* "In our golden years, companionship becomes even more precious. And what better companion than a furry friend whose love is as boundless as their enthusiasm for a walk in the park? Dogs offer seniors a unique blend of joy, purpose, and well-being."
+
+    **Physical Health Benefits:**
+        *   Subheading: "Walking Towards Wellness: How Dogs Keep Seniors Active"
+            *   Discuss cardiovascular benefits.
+            *Example Paragraph:* "Daily walks with your canine companion aren't just enjoyable; they're a gentle workout for your heart. Studies show that dog owners often have lower blood pressure and a reduced risk of cardiovascular disease. "
+            *   Discuss mobility and fall prevention.
+            *Example Paragraph:* "The simple act of walking a dog can significantly improve joint flexibility and balance. These improvements can be a game-changer in preventing falls, helping you maintain your independence and confidence."
+        *   Subheading: "Beyond the Walk: Other Physical Perks of Dog Ownership"
+            *   Discuss improved fine motor skills from grooming.
+            *Example Paragraph:* "Grooming your dog, from brushing their coat to giving them a gentle massage, isn't just about keeping them looking their best. These activities can also enhance your fine motor skills and hand-eye coordination, keeping your hands nimble and active."
+
+    **Mental and Emotional Health Benefits:**
+        *   Subheading: "A Furry Friend, A Happy Heart: Combating Loneliness"
+            *   Share a heartwarming story of a senior finding companionship with a dog.
+            *Example Paragraph:* "Consider the story of Mrs. Eleanor, who, after the passing of her husband, found solace in a small terrier named Sparky. Sparky wasn't just a pet; he was a reason to get up in the morning, a confidant, and a bridge to new friendships at the dog park. Her family says Sparky brought back the twinkle in her eyes."
+        *   Subheading: "More Than Just a Pet: The Cognitive Boost of Dog Ownership"
+            *   Discuss how caring for a dog can improve cognitive function.
+            *Example Paragraph:* "The responsibility of caring for a dog – remembering feeding times, vet appointments, and training – provides a mental workout that can help keep your mind sharp. This routine and engagement are valuable tools in maintaining cognitive health."
+
+    **Practical Considerations:**
+        *   Subheading: "Choosing the Right Pup: Finding the Perfect Match"
+            *   Advice on breed selection based on activity level and temperament.
+            *Example Paragraph:* "When choosing a dog, consider your own activity level and physical capabilities. A high-energy breed like a Border Collie might be overwhelming, while a more relaxed breed like a Cavalier King Charles Spaniel or a Greyhound could be the perfect fit."
+        *   Subheading: "Budgeting for Your Best Friend: Managing Pet Care Costs"
+            *   Tips on affordable pet care options.
+            *Example Paragraph:* "Pet ownership doesn't have to break the bank. Look into pet insurance, explore generic medication options, and consider adopting from a shelter, where initial costs are often lower."
+        *   Subheading: "Local Resources: Support for Senior Pet Owners"
+            *   Information on local organizations and services.
+            *Example Paragraph:* "Many communities offer resources specifically for senior pet owners, such as discounted veterinary care, pet food banks, and volunteer dog walkers. Contact your local senior center or humane society to learn more."
+
+    **Conclusion:** (Positive, encouraging tone) Reiterate the benefits of dog ownership and encourage seniors to consider adopting a dog, highlighting the reciprocal love and companionship they will receive.
+    *Example Paragraph:* "Opening your heart and home to a dog can be one of the most rewarding decisions you make in your golden years. The unconditional love, the joyful companionship, and the numerous health benefits create a bond that enriches both your lives. Consider taking the leap – a wagging tail and a wet nose might be just what you need!"
+    `;
 });
