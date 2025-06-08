@@ -1,17 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    function escapeHtml(unsafe) {
-        return unsafe
-             .replace(/&/g, "&amp;")
-             .replace(/</g, "&lt;")
-             .replace(/>/g, "&gt;")
-             .replace(/"/g, "&quot;")
-             .replace(/'/g, "&#039;");
-    }
-
-    function escapeRegExp(string) {
-        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // $& means the whole matched string
-    }
-    
     const promptInput = document.getElementById('prompt-input');
     const analyzeButton = document.getElementById('analyze-button');
     const resultsSection = document.getElementById('results-section');
@@ -19,6 +6,131 @@ document.addEventListener('DOMContentLoaded', () => {
     const refineSection = document.getElementById('refine-section');
     const refineButton = document.getElementById('refine-button');
     const refinedPromptContainer = document.getElementById('refined-prompt-container');
+
+    // Color detection and highlighting functionality
+    function detectColors(text) {
+        const colorPatterns = [
+            // Hex colors (3 or 6 digits)
+            /#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})\b/g,
+            // RGB/RGBA
+            /rgb\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)/gi,
+            /rgba\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*([01]?\.?\d*)\s*\)/gi,
+            // HSL/HSLA
+            /hsl\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%\s*\)/gi,
+            /hsla\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%\s*,\s*([01]?\.?\d*)\s*\)/gi,
+            // Named colors (common ones)
+            /\b(red|blue|green|yellow|orange|purple|pink|brown|black|white|gray|grey|cyan|magenta|lime|navy|maroon|olive|teal|silver|gold|violet|indigo|turquoise|crimson|coral|salmon|khaki|plum|tan|beige|ivory|azure|lavender|fuchsia|aqua)\b/gi
+        ];
+
+        const colors = new Set();
+        let matches = [];
+        
+        colorPatterns.forEach(pattern => {
+            let match;
+            while ((match = pattern.exec(text)) !== null) {
+                colors.add(match[0]);
+                matches.push({
+                    color: match[0],
+                    index: match.index,
+                    length: match[0].length
+                });
+            }
+        });
+
+        return { colors: Array.from(colors), matches };
+    }
+
+    function createColorPalette(colors, containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        let paletteDiv = container.querySelector('.color-palette');
+        if (!paletteDiv) {
+            paletteDiv = document.createElement('div');
+            paletteDiv.className = 'color-palette';
+            container.insertBefore(paletteDiv, container.firstChild);
+        }
+
+        if (colors.length === 0) {
+            paletteDiv.classList.add('hidden');
+            return;
+        }
+
+        paletteDiv.classList.remove('hidden');
+        paletteDiv.innerHTML = '';
+
+        colors.forEach(color => {
+            const swatch = document.createElement('div');
+            swatch.className = 'color-swatch';
+            swatch.style.backgroundColor = color;
+            swatch.setAttribute('data-color', color);
+            
+            swatch.addEventListener('mouseenter', () => highlightColorInText(color, containerId));
+            swatch.addEventListener('mouseleave', () => removeColorHighlight(containerId));
+            
+            paletteDiv.appendChild(swatch);
+        });
+    }
+
+    function highlightColorInText(color, containerId) {
+        const container = document.getElementById(containerId);
+        const textarea = container.querySelector('textarea');
+        if (!textarea) return;
+
+        const text = textarea.value;
+        const escapedColor = color.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`\\b${escapedColor}\\b`, 'gi');
+        
+        // Create a preview div to show highlighted text
+        let previewDiv = container.querySelector('.text-preview');
+        if (!previewDiv) {
+            previewDiv = document.createElement('div');
+            previewDiv.className = 'text-preview';
+            previewDiv.style.cssText = `
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                pointer-events: none;
+                background: transparent;
+                padding: 20px;
+                font-family: 'Roboto Mono', monospace;
+                font-size: 1rem;
+                line-height: 1.6;
+                white-space: pre-wrap;
+                overflow: hidden;
+                z-index: 1;
+            `;
+            textarea.parentNode.style.position = 'relative';
+            textarea.parentNode.appendChild(previewDiv);
+        }
+
+        const highlightedText = text.replace(regex, `<span class="highlighted-color">${color}</span>`);
+        previewDiv.innerHTML = highlightedText;
+        previewDiv.style.display = 'block';
+    }
+
+    function removeColorHighlight(containerId) {
+        const container = document.getElementById(containerId);
+        const previewDiv = container.querySelector('.text-preview');
+        if (previewDiv) {
+            previewDiv.style.display = 'none';
+        }
+    }
+
+    function updateColorPalette(text, containerId) {
+        const { colors } = detectColors(text);
+        createColorPalette(colors, containerId);
+    }
+
+    // Add event listeners for color detection
+    promptInput.addEventListener('input', () => {
+        updateColorPalette(promptInput.value, 'prompt-section');
+    });
+
+    // Initial color detection
+    updateColorPalette(promptInput.value, 'prompt-section');
 
     const principles = [
         {
@@ -156,93 +268,6 @@ Respond ONLY with a valid JSON object following this exact schema. Do not includ
             throw new Error("Failed to get a valid summary.");
         }
     }
-
-    async function setupColorDetection(textareaId, highlighterId, swatchesId) {
-        const textarea = document.getElementById(textareaId);
-        const highlighter = document.getElementById(highlighterId);
-        const swatchesContainer = document.getElementById(swatchesId);
-
-        if (!textarea || !highlighter || !swatchesContainer) {
-            console.error("Color detection setup failed: one or more elements not found.", {textareaId, highlighterId, swatchesId});
-            return;
-        }
-
-        const llmSystemPrompt = `You are a color detection expert. Analyze the user's text and identify all color mentions (e.g., 'red', '#FF0000', 'sky blue', 'dark green'). Respond with a JSON array of objects, where each object has 'text' (the exact color phrase from the input) and 'hex' (the corresponding CSS-compatible hex code, e.g., '#FF0000'). If no colors are found, return an empty array. Respond ONLY with the JSON array and no other text or markdown.`;
-
-        const extractColors = async (text) => {
-            if (!text.trim()) return [];
-            try {
-                const completion = await websim.chat.completions.create({
-                    messages: [
-                        { role: "system", content: llmSystemPrompt },
-                        { role: "user", content: text }
-                    ],
-                    json: true,
-                });
-                const result = JSON.parse(completion.content);
-                if (Array.isArray(result)) {
-                    return result.filter(item => item.text && item.hex);
-                }
-                return [];
-            } catch (error) {
-                console.error("Error extracting colors:", error);
-                return [];
-            }
-        };
-
-        const updateHighlights = (text, textToHighlight) => {
-            let content = escapeHtml(text);
-            if (textToHighlight) {
-                const regex = new RegExp(escapeRegExp(textToHighlight), 'gi');
-                content = content.replace(regex, `<span class="highlight-color">$&</span>`);
-            }
-            highlighter.innerHTML = content;
-        };
-        
-        const syncScroll = () => {
-            highlighter.scrollTop = textarea.scrollTop;
-            highlighter.scrollLeft = textarea.scrollLeft;
-        };
-
-        let debounceTimer;
-        const onInput = () => {
-            const text = textarea.value;
-            updateHighlights(text, null);
-            syncScroll();
-
-            clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(async () => {
-                const colors = await extractColors(text);
-                swatchesContainer.innerHTML = '';
-                colors.forEach(color => {
-                    const swatch = document.createElement('div');
-                    swatch.className = 'color-swatch';
-                    swatch.style.backgroundColor = color.hex;
-                    swatch.dataset.colorText = color.text;
-                    swatch.title = `${color.text} (${color.hex})`;
-
-                    swatch.addEventListener('mouseenter', () => {
-                        updateHighlights(textarea.value, color.text);
-                    });
-                    swatch.addEventListener('mouseleave', () => {
-                        updateHighlights(textarea.value, null);
-                    });
-
-                    swatchesContainer.appendChild(swatch);
-                });
-            }, 500);
-        };
-        
-        textarea.addEventListener('input', onInput);
-        textarea.addEventListener('scroll', syncScroll);
-
-        // Initial check
-        if (textarea.value) {
-            onInput();
-        }
-    }
-
-    setupColorDetection('prompt-input', 'prompt-highlighter', 'prompt-color-swatches');
 
     analyzeButton.addEventListener('click', async () => {
         const userPrompt = promptInput.value.trim();
@@ -396,24 +421,18 @@ Respond ONLY with a valid JSON object following this exact schema. Do not includ
 
             refinedPromptContainer.innerHTML = `
                 <h4>Suggested New Prompt:</h4>
-                <div class="color-swatch-container" id="refined-color-swatches"></div>
-                <div class="editor-wrapper">
-                    <textarea id="refined-prompt-output" readonly></textarea>
-                    <div id="refined-highlighter" class="highlighter-mirror"></div>
+                <div id="refined-prompt-section">
+                    <textarea id="refined-prompt-output" readonly>${refinedPrompt}</textarea>
                 </div>
                 <button id="copy-analyze-button">Copy & Analyze New Prompt</button>
             `;
-            
-            setTimeout(() => {
-                const refinedTextarea = document.getElementById('refined-prompt-output');
-                if (refinedTextarea) {
-                    refinedTextarea.value = refinedPrompt;
-                    setupColorDetection('refined-prompt-output', 'refined-highlighter', 'refined-color-swatches');
-                }
-            }, 0);
+
+            // Update color palette for refined prompt
+            updateColorPalette(refinedPrompt, 'refined-prompt-section');
 
             document.getElementById('copy-analyze-button').addEventListener('click', () => {
                 promptInput.value = refinedPrompt;
+                updateColorPalette(refinedPrompt, 'prompt-section');
                 analyzeButton.click();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });
@@ -421,6 +440,11 @@ Respond ONLY with a valid JSON object following this exact schema. Do not includ
             const refinedPromptTextarea = document.getElementById('refined-prompt-output');
             refinedPromptTextarea.addEventListener('click', () => {
                 refinedPromptTextarea.select();
+            });
+
+            // Add input listener for refined prompt textarea
+            refinedPromptTextarea.addEventListener('input', () => {
+                updateColorPalette(refinedPromptTextarea.value, 'refined-prompt-section');
             });
 
         } catch (error) {
